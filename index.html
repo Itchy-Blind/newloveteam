@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Si Boy and Si Girl</title>
+  <meta name="description" content="Love Team Matching Challenge — Drag or tap Si Boy and Si Girl into the Love Match box." />
+  <meta property="og:title" content="Si Boy and Si Girl" />
+  <meta property="og:description" content="Love Team Matching Challenge — Drag or tap Si Boy and Si Girl into the Love Match box." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="ceblogo.png" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #fff6f8;
+      --surface: #ffffff;
+      --surface-soft: #fdf2f5;
+      --ink: #2b141d;
+      --muted: #72515e;
+      --line: #f1d4de;
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --boy-bg: #eff7ff;
+      --boy-line: #bae0fd;
+      --boy-ink: #075985;
+      --girl-bg: #fdf2f8;
+      --girl-line: #fbcfe8;
+      --girl-ink: #9d174d;
+      --ok-bg: #ecfdf5;
+      --ok-ink: #065f46;
+      --err-bg: #fef2f2;
+      --err-ink: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      padding: 28px 16px 44px;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background-color: var(--canvas);
+      background-image:
+        linear-gradient(rgba(255, 245, 248, 0.84), rgba(255, 238, 243, 0.90)),
+        url("cebuplane.jpg"),
+        url("/src/assets/images/airline_sunshine_backdrop_1796430799879.jpg");
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-position: center;
+      line-height: 1.45;
+    }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .head {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .head-kicker {
+      margin: 0 0 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .head h1 {
+      margin: 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(1.85rem, 6vw, 3rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .quiz {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 18px 42px rgba(99, 29, 53, 0.1);
+    }
+
+    .welcome-msg {
+      max-width: 760px;
+      margin: 0 auto 18px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      color: #b91c1c;
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(225, 29, 72, 0.35);
+      outline-offset: 2px;
+    }
+
+    /* Mobile segmented tabs (hidden on desktop) */
+    .mobile-tabs {
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 5px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: #f8edf1;
+      border: 1px solid var(--line);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .tab-btn.active[data-tab="boys"] {
+      background: #ffffff;
+      color: var(--boy-ink);
+      box-shadow: 0 2px 8px rgba(7, 89, 133, 0.12);
+    }
+
+    .tab-btn.active[data-tab="girls"] {
+      background: #ffffff;
+      color: var(--girl-ink);
+      box-shadow: 0 2px 8px rgba(157, 23, 77, 0.12);
+    }
+
+    /* Boys & Girls rosters */
+    .top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .roster-panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      background: #fff;
+    }
+
+    .roster-panel.boys-panel {
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+      border-color: var(--boy-line);
+    }
+
+    .roster-panel.girls-panel {
+      background: linear-gradient(180deg, #fff7fb 0%, #ffffff 100%);
+      border-color: var(--girl-line);
+    }
+
+    .roster-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(43, 20, 29, 0.08);
+    }
+
+    .roster-header h2 {
+      margin: 0;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .boys-panel .roster-header h2 {
+      color: var(--boy-ink);
+    }
+
+    .girls-panel .roster-header h2 {
+      color: var(--girl-ink);
+    }
+
+    .roster-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 9px;
+    }
+
+    .name-chip {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: grab;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease, background-color 0.16s ease, opacity 0.16s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    .name-chip:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(43, 20, 29, 0.09);
+    }
+
+    .name-chip:active {
+      cursor: grabbing;
+      transform: translateY(0);
+    }
+
+    .name-chip.is-dragging {
+      opacity: 0.35;
+    }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      margin: 0;
+      min-width: 110px;
+      transform: translate(-50%, -60%) scale(1.08);
+      box-shadow: 0 14px 28px rgba(43, 20, 29, 0.24);
+    }
+
+    .buttonBoys {
+      background: var(--boy-bg);
+      color: var(--boy-ink);
+      border: 1px solid var(--boy-line);
+    }
+
+    .buttonBoys:hover {
+      background: #e0f0fe;
+    }
+
+    .buttonGirls {
+      background: var(--girl-bg);
+      color: var(--girl-ink);
+      border: 1px solid var(--girl-line);
+    }
+
+    .buttonGirls:hover {
+      background: #fce7f3;
+    }
+
+    .name-chip.in-slot {
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.14);
+    }
+
+    /* Match stage (central anchor) */
+    .confirmation {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px;
+      border: 1.5px dashed #eb9eb4;
+      border-radius: 18px;
+      background: var(--surface-soft);
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .confirmation.drag-hover {
+      border-color: var(--accent);
+      background: #ffeaf0;
+      transform: scale(1.01);
+    }
+
+    .confirmation.is-match {
+      border-style: solid;
+      border-color: #10b981;
+      background: #f2fdf8;
+    }
+
+    .confirmation.is-wrong {
+      animation: gentleShake 0.32s ease;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .stage-prompt {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .attempt-meta {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slots-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .slot-box {
+      min-height: 58px;
+      padding: 6px 8px;
+      border-radius: 14px;
+      border: 1.5px dashed var(--line);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .slot-box.boy-slot.filled {
+      border-style: solid;
+      border-color: var(--boy-line);
+    }
+
+    .slot-box.girl-slot.filled {
+      border-style: solid;
+      border-color: var(--girl-line);
+    }
+
+    .slot-empty {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .heart-bridge {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--accent);
+      flex: none;
+    }
+
+    .heart-bridge svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .status-text {
+      margin: 6px 0 0;
+      min-height: 22px;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .status-text.ok {
+      color: var(--ok-ink);
+    }
+
+    .status-text.err {
+      color: var(--err-ink);
+    }
+
+    .clue-box {
+      margin: 10px auto 0;
+      max-width: 560px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: #1d4ed8;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .proof-wrap {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(16, 185, 129, 0.22);
+    }
+
+    .proof-text {
+      margin: 0 0 10px;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--ok-ink);
+    }
+
+    #proofImg {
+      display: none;
+      margin: 0 auto;
+      max-width: 280px;
+      width: 100%;
+      border-radius: 14px;
+      border: 3px solid #10b981;
+      box-shadow: 0 12px 26px rgba(6, 95, 70, 0.16);
+    }
+
+    .footer-actions {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    #reset {
+      min-height: 46px;
+      width: 100%;
+      max-width: 260px;
+      padding: 10px 24px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+
+    #reset:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Cellphone-first layout (<= 768px) */
+    @media (max-width: 768px) {
+      body {
+        padding: calc(env(safe-area-inset-top, 8px) + 10px) 10px calc(env(safe-area-inset-bottom, 12px) + 20px);
+      }
+
+      .head {
+        margin-bottom: 10px;
+      }
+
+      .head-kicker {
+        font-size: 0.78rem;
+      }
+
+      .quiz {
+        padding: 14px 12px 16px;
+        border-radius: 18px;
+      }
+
+      .welcome-msg {
+        font-size: 0.86rem;
+        padding: 9px 12px;
+        margin-bottom: 12px;
+      }
+
+      .mobile-tabs {
+        display: grid;
+      }
+
+      .top {
+        grid-template-columns: 1fr;
+        gap: 0;
+        margin-bottom: 12px;
+      }
+
+      .roster-panel {
+        padding: 12px;
+        border-radius: 14px;
+      }
+
+      .roster-panel.mobile-hidden {
+        display: none;
+      }
+
+      .roster-header {
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+      }
+
+      .roster-header h2 {
+        font-size: 1.1rem;
+      }
+
+      .roster-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .name-chip {
+        min-height: 44px;
+        padding: 6px 6px;
+        font-size: 0.84rem;
+        border-radius: 10px;
+      }
+
+      .confirmation {
+        padding: 12px 10px;
+        border-radius: 16px;
+      }
+
+      .stage-top {
+        margin-bottom: 10px;
+      }
+
+      .stage-prompt {
+        font-size: 0.88rem;
+      }
+
+      .attempt-meta {
+        font-size: 0.82rem;
+      }
+
+      .slots-pair {
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .slot-box {
+        min-height: 52px;
+        padding: 4px 6px;
+        border-radius: 12px;
+      }
+
+      .slot-empty {
+        font-size: 0.78rem;
+      }
+
+      .heart-bridge {
+        width: 30px;
+        height: 30px;
+      }
+
+      .heart-bridge svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .status-text {
+        font-size: 0.92rem;
+      }
+
+      .clue-box {
+        font-size: 0.86rem;
+        padding: 8px 12px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .roster-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="head">
+      <p class="head-kicker">Love Team Matching Challenge</p>
+      <h1>Si Boy &amp; Si Girl</h1>
+    </header>
+
+    <main class="quiz" id="quizSection">
+      <p id="welcomeMsg" class="welcome-msg">
+        Pssstt, ari ang chismis para sa imo. Aton-aton lang ni ha kung mapaktan mo! Pilion mo da name ni Boy kag name ni Girl kag i-drag o i-click pakadto sa Love Match box sa dalom.
+      </p>
+
+      <!-- Mobile Tab Switcher -->
+      <div class="mobile-tabs" role="tablist" aria-label="Switch between Boy and Girl lists">
+        <button type="button" class="tab-btn active" id="tabBoys" data-tab="boys" role="tab" aria-selected="true">
+          Si Boy (13)
+        </button>
+        <button type="button" class="tab-btn" id="tabGirls" data-tab="girls" role="tab" aria-selected="false">
+          Si Girl (16)
+        </button>
+      </div>
+
+      <div class="top">
+        <section class="roster-panel boys-panel" id="boysPanel" aria-label="Si Boy candidates">
+          <div class="roster-header">
+            <h2>Si Boy</h2>
+            <span class="roster-meta">13 candidates</span>
+          </div>
+          <div class="roster-grid" id="boys">
+            <button id="boy1" class="name-chip buttonBoys" type="button" draggable="true">Kyle A.</button>
+            <button id="boy2" class="name-chip buttonBoys" type="button" draggable="true">Peter S.</button>
+            <button id="boy3" class="name-chip buttonBoys" type="button" draggable="true">Arvin P.</button>
+            <button id="boy4" class="name-chip buttonBoys" type="button" draggable="true">Stephen P.</button>
+            <button id="boy5" class="name-chip buttonBoys" type="button" draggable="true">Philip V.</button>
+            <button id="boy6" class="name-chip buttonBoys" type="button" draggable="true">Angelo L.</button>
+            <button id="boy7" class="name-chip buttonBoys" type="button" draggable="true">Maru M.</button>
+            <button id="boy8" class="name-chip buttonBoys" type="button" draggable="true">Rymar G.</button>
+            <button id="boy9" class="name-chip buttonBoys" type="button" draggable="true">Terence F.</button>
+            <button id="boy10" class="name-chip buttonBoys" type="button" draggable="true">Allan C.</button>
+            <button id="boy11" class="name-chip buttonBoys" type="button" draggable="true">Japeth F.</button>
+            <button id="boy12" class="name-chip buttonBoys" type="button" draggable="true">Gabriel B.</button>
+            <button id="boy13" class="name-chip buttonBoys" type="button" draggable="true">Kein A.</button>
+          </div>
+        </section>
+
+        <section class="roster-panel girls-panel mobile-hidden" id="girlsPanel" aria-label="Si Girl candidates">
+          <div class="roster-header">
+            <h2>Si Girl</h2>
+            <span class="roster-meta">16 candidates</span>
+          </div>
+          <div class="roster-grid" id="girls">
+            <button id="girl100" class="name-chip buttonGirls" type="button" draggable="true">Lorena C.</button>
+            <button id="girl101" class="name-chip buttonGirls" type="button" draggable="true">Samnoel D.</button>
+            <button id="girl102" class="name-chip buttonGirls" type="button" draggable="true">Diana D.</button>
+            <button id="girl103" class="name-chip buttonGirls" type="button" draggable="true">Princess B.</button>
+            <button id="girl104" class="name-chip buttonGirls" type="button" draggable="true">Elren P.</button>
+            <button id="girl105" class="name-chip buttonGirls" type="button" draggable="true">Iveth E.</button>
+            <button id="girl106" class="name-chip buttonGirls" type="button" draggable="true">Kim S.</button>
+            <button id="girl107" class="name-chip buttonGirls" type="button" draggable="true">Shane I.</button>
+            <button id="girl108" class="name-chip buttonGirls" type="button" draggable="true">Ayessa L.</button>
+            <button id="girl109" class="name-chip buttonGirls" type="button" draggable="true">Louise C.</button>
+            <button id="girl110" class="name-chip buttonGirls" type="button" draggable="true">Reca L.</button>
+            <button id="girl111" class="name-chip buttonGirls" type="button" draggable="true">Aleah B.</button>
+            <button id="girl112" class="name-chip buttonGirls" type="button" draggable="true">Chona S.</button>
+            <button id="girl113" class="name-chip buttonGirls" type="button" draggable="true">Mary S.</button>
+            <button id="girl114" class="name-chip buttonGirls" type="button" draggable="true">Jenny F.</button>
+            <button id="girl115" class="name-chip buttonGirls" type="button" draggable="true">Veronica T.</button>
+             <button id="girl116" class="name-chip buttonGirls" type="button" draggable="true">Ariane E.</button>
+             <button id="girl116" class="name-chip buttonGirls" type="button" draggable="true">Marvin A.</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="confirmation" id="matchStage" aria-label="Love match drop zone">
+        <div class="stage-top">
+          <p class="stage-prompt">Butang di Si Boy kag Si Girl (Drag o Tap)</p>
+          <p class="attempt-meta">Guesses: <span id="attemptCount">0 / 10</span></p>
+        </div>
+
+        <div class="slots-pair">
+          <div class="slot-box boy-slot" id="boySlot">
+            <span class="slot-empty">Si Boy</span>
+          </div>
+
+          <div class="heart-bridge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </div>
+
+          <div class="slot-box girl-slot" id="girlSlot">
+            <span class="slot-empty">Si Girl</span>
+          </div>
+        </div>
+
+        <p id="status" class="status-text" role="status"></p>
+        <p id="clue" class="clue-box" hidden></p>
+
+        <div class="proof-wrap" id="proofWrap" hidden>
+          <p id="proofText" class="proof-text"></p>
+          <img id="proofImg" src="yudie.png" alt="Solid proof of the matched couple" onerror="this.style.display='none'">
+        </div>
+      </section>
+
+      <div class="footer-actions" id="resetWrap" hidden>
+        <button id="reset" type="button">Reset</button>
+      </div>
+
+      <audio id="cheerSound" src="ikawlang.mp3"></audio>
+    </main>
+  </div>
+
+  <script>
+    const boysDiv = document.getElementById("boys");
+    const girlsDiv = document.getElementById("girls");
+    const boysPanel = document.getElementById("boysPanel");
+    const girlsPanel = document.getElementById("girlsPanel");
+    const tabBoys = document.getElementById("tabBoys");
+    const tabGirls = document.getElementById("tabGirls");
+    const boySlot = document.getElementById("boySlot");
+    const girlSlot = document.getElementById("girlSlot");
+    const dropZone = document.getElementById("matchStage");
+    const statusEl = document.getElementById("status");
+    const attemptBadge = document.getElementById("attemptCount");
+    const clueEl = document.getElementById("clue");
+    const resetWrap = document.getElementById("resetWrap");
+    const resetBtn = document.getElementById("reset");
+    const proofWrap = document.getElementById("proofWrap");
+    const proofImg = document.getElementById("proofImg");
+    const proofText = document.getElementById("proofText");
+    const cheerSound = document.getElementById("cheerSound");
+
+    const maxGuesses = 10;
+    let selectedBoy = null;
+    let selectedGirl = null;
+    let guesses = 0;
+    let solved = false;
+    let proofTimer = null;
+    let suppressNextClick = false;
+
+    const clues = [
+      "Clue 1: Si boy Taas ah, si girl taas man ah.",
+      "Clue 2: Si boy halin sa iban station, si girl kaagi di OJT.",
+      "Clue 3: Si boy basi ga DS, si girl CSA.",
+      "Final Clue: Name ni boy starts with letter (G), si girl ya (V)."
+    ];
+
+    const allNameButtons = document.querySelectorAll(".name-chip");
+
+    function switchMobileTab(tab) {
+      if (tab === "boys") {
+        tabBoys.classList.add("active");
+        tabGirls.classList.remove("active");
+        tabBoys.setAttribute("aria-selected", "true");
+        tabGirls.setAttribute("aria-selected", "false");
+        boysPanel.classList.remove("mobile-hidden");
+        girlsPanel.classList.add("mobile-hidden");
+      } else {
+        tabGirls.classList.add("active");
+        tabBoys.classList.remove("active");
+        tabGirls.setAttribute("aria-selected", "true");
+        tabBoys.setAttribute("aria-selected", "false");
+        girlsPanel.classList.remove("mobile-hidden");
+        boysPanel.classList.add("mobile-hidden");
+      }
+    }
+
+    tabBoys.addEventListener("click", () => switchMobileTab("boys"));
+    tabGirls.addEventListener("click", () => switchMobileTab("girls"));
+
+    function setSlotPlaceholder(slot, text) {
+      slot.innerHTML = `<span class="slot-empty">${text}</span>`;
+      slot.classList.remove("filled");
+    }
+
+    function updateAttemptsDisplay() {
+      attemptBadge.textContent = `${guesses} / ${maxGuesses}`;
+    }
+
+    function returnButtonHome(id) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.remove("in-slot");
+      if (id.startsWith("boy")) {
+        boysDiv.appendChild(btn);
+      } else if (id.startsWith("girl")) {
+        girlsDiv.appendChild(btn);
+      }
+    }
+
+    function placeInSlot(id) {
+      if (solved) return;
+      if (guesses >= maxGuesses) {
+        statusEl.textContent = "No more guesses left! Tap Reset to try again.";
+        statusEl.className = "status-text err";
+        resetWrap.hidden = false;
+        return;
+      }
+
+      const btn = document.getElementById(id);
+      if (!btn) return;
+
+      if (id.startsWith("boy")) {
+        if (selectedBoy && selectedBoy !== id) returnButtonHome(selectedBoy);
+        selectedBoy = id;
+        boySlot.innerHTML = "";
+        boySlot.appendChild(btn);
+        boySlot.classList.add("filled");
+        btn.classList.add("in-slot");
+
+        if (!selectedGirl && window.innerWidth <= 768) {
+          setTimeout(() => {
+            if (!selectedGirl && !solved) switchMobileTab("girls");
+          }, 180);
+        }
+      } else if (id.startsWith("girl")) {
+        if (selectedGirl && selectedGirl !== id) returnButtonHome(selectedGirl);
+        selectedGirl = id;
+        girlSlot.innerHTML = "";
+        girlSlot.appendChild(btn);
+        girlSlot.classList.add("filled");
+        btn.classList.add("in-slot");
+
+        if (!selectedBoy && window.innerWidth <= 768) {
+          setTimeout(() => {
+            if (!selectedBoy && !solved) switchMobileTab("boys");
+          }, 180);
+        }
+      }
+
+      if (selectedBoy && selectedGirl) {
+        evaluatePair();
+      }
+    }
+
+    function evaluatePair() {
+      guesses++;
+      updateAttemptsDisplay();
+
+      if (selectedBoy === "boy12" && selectedGirl === "girl115") {
+        solved = true;
+        dropZone.classList.remove("is-wrong");
+        dropZone.classList.add("is-match");
+        statusEl.textContent = "Sakto! Congratulations, isa ka nga certified tsismoso/tsismosa!";
+        statusEl.className = "status-text ok";
+        resetWrap.hidden = true;
+
+        try {
+          cheerSound.currentTime = 0;
+          const p = cheerSound.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (_) {}
+
+        clearTimeout(proofTimer);
+        proofTimer = setTimeout(() => {
+          proofWrap.hidden = false;
+          proofText.textContent = "Ari Proof Oh 👇";
+          proofImg.style.display = "block";
+        }, 1000);
+        return;
+      }
+
+      dropZone.classList.remove("is-wrong");
+      void dropZone.offsetWidth;
+      dropZone.classList.add("is-wrong");
+
+      if (guesses >= maxGuesses) {
+        statusEl.textContent = `No more guesses left! (${guesses}/${maxGuesses}) — Tap Reset to try again.`;
+        resetWrap.hidden = false;
+      } else {
+        statusEl.textContent = `Sala, liwata!!! (Limit mo ${guesses}/${maxGuesses})`;
+      }
+      statusEl.className = "status-text err";
+
+      if (guesses % 2 === 0 && guesses / 2 <= clues.length) {
+        clueEl.textContent = clues[(guesses / 2) - 1];
+        clueEl.hidden = false;
+      }
+
+      const prevBoy = selectedBoy;
+      const prevGirl = selectedGirl;
+      selectedBoy = null;
+      selectedGirl = null;
+
+      setTimeout(() => {
+        if (solved) return;
+        if (!selectedBoy && prevBoy && boySlot.contains(document.getElementById(prevBoy))) {
+          returnButtonHome(prevBoy);
+          setSlotPlaceholder(boySlot, "Si Boy");
+        }
+        if (!selectedGirl && prevGirl && girlSlot.contains(document.getElementById(prevGirl))) {
+          returnButtonHome(prevGirl);
+          setSlotPlaceholder(girlSlot, "Si Girl");
+        }
+        if (window.innerWidth <= 768 && guesses < maxGuesses) {
+          switchMobileTab("boys");
+        }
+      }, 850);
+    }
+
+    function isPointInDropArea(clientX, clientY) {
+      const zones = [dropZone, boySlot, girlSlot];
+      return zones.some(zone => {
+        const rect = zone.getBoundingClientRect();
+        return (
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom
+        );
+      });
+    }
+
+    allNameButtons.forEach(btn => {
+      // Desktop HTML5 Drag and Drop
+      btn.addEventListener("dragstart", e => {
+        if (solved || guesses >= maxGuesses) {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.setData("text/plain", btn.id);
+        e.dataTransfer.setData("id", btn.id);
+      });
+
+      // Mobile / Touch Drag and Drop
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let isTouchDragging = false;
+      let dragGhost = null;
+
+      function cleanupTouchDrag() {
+        if (dragGhost) {
+          dragGhost.remove();
+          dragGhost = null;
+        }
+        btn.classList.remove("is-dragging");
+        dropZone.classList.remove("drag-hover");
+      }
+
+      btn.addEventListener("touchstart", e => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        isTouchDragging = false;
+      }, { passive: true });
+
+      btn.addEventListener("touchmove", e => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+
+        if (!isTouchDragging && Math.hypot(dx, dy) > 8) {
+          if (solved || guesses >= maxGuesses) return;
+          isTouchDragging = true;
+          btn.classList.add("is-dragging");
+
+          dragGhost = btn.cloneNode(true);
+          dragGhost.removeAttribute("id");
+          dragGhost.classList.add("drag-ghost");
+          dragGhost.style.width = `${btn.offsetWidth}px`;
+          document.body.appendChild(dragGhost);
+        }
+
+        if (isTouchDragging && dragGhost) {
+          e.preventDefault();
+          dragGhost.style.left = `${touch.clientX}px`;
+          dragGhost.style.top = `${touch.clientY}px`;
+
+          if (touch.clientY > window.innerHeight - 64) {
+            window.scrollBy(0, 14);
+          } else if (touch.clientY < 64) {
+            window.scrollBy(0, -14);
+          }
+
+          if (isPointInDropArea(touch.clientX, touch.clientY)) {
+            dropZone.classList.add("drag-hover");
+          } else {
+            dropZone.classList.remove("drag-hover");
+          }
+        }
+      }, { passive: false });
+
+      btn.addEventListener("touchend", e => {
+        if (!isTouchDragging) return;
+        const touch = e.changedTouches[0];
+        const droppedInZone = touch && isPointInDropArea(touch.clientX, touch.clientY);
+        cleanupTouchDrag();
+        isTouchDragging = false;
+
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 350);
+
+        if (droppedInZone) {
+          placeInSlot(btn.id);
+        }
+      });
+
+      btn.addEventListener("touchcancel", () => {
+        cleanupTouchDrag();
+        isTouchDragging = false;
+      });
+
+      // Click / Tap support
+      btn.addEventListener("click", () => {
+        if (suppressNextClick) return;
+        if (btn.classList.contains("in-slot") && !solved) {
+          if (btn.id === selectedBoy) {
+            returnButtonHome(btn.id);
+            selectedBoy = null;
+            setSlotPlaceholder(boySlot, "Si Boy");
+          } else if (btn.id === selectedGirl) {
+            returnButtonHome(btn.id);
+            selectedGirl = null;
+            setSlotPlaceholder(girlSlot, "Si Girl");
+          }
+          return;
+        }
+        placeInSlot(btn.id);
+      });
+    });
+
+    [dropZone, boySlot, girlSlot].forEach(zone => {
+      zone.addEventListener("dragover", e => {
+        e.preventDefault();
+        dropZone.classList.add("drag-hover");
+      });
+      zone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("drag-hover");
+      });
+      zone.addEventListener("drop", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("drag-hover");
+        const id = e.dataTransfer.getData("id") || e.dataTransfer.getData("text/plain");
+        if (id) placeInSlot(id);
+      });
+    });
+
+    resetBtn.addEventListener("click", () => {
+      clearTimeout(proofTimer);
+      for (let i = 1; i <= 50; i++) {
+        returnButtonHome(`boy${i}`);
+      }
+      for (let i = 100; i <= 150; i++) {
+        returnButtonHome(`girl${i}`);
+      }
+      selectedBoy = null;
+      selectedGirl = null;
+      guesses = 0;
+      solved = false;
+      updateAttemptsDisplay();
+
+      setSlotPlaceholder(boySlot, "Si Boy");
+      setSlotPlaceholder(girlSlot, "Si Girl");
+      dropZone.classList.remove("is-match", "is-wrong", "drag-hover");
+      statusEl.textContent = "";
+      statusEl.className = "status-text";
+      clueEl.textContent = "";
+      clueEl.hidden = true;
+      proofWrap.hidden = false;
+      proofImg.style.display = "none";
+      proofText.textContent = "";
+      resetWrap.hidden = true;
+      switchMobileTab("boys");
+
+      try {
+        cheerSound.pause();
+        cheerSound.currentTime = 0;
+      } catch (_) {}
+    });
+
+    updateAttemptsDisplay();
+  </script>
+</body>
+</html>
