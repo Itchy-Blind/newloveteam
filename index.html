@@ -8,6 +8,12 @@
   <meta property="og:title" content="Si Boy and Si Girl" />
   <meta property="og:description" content="Love Team Matching Challenge — Drag or tap Si Boy and Si Girl into the Love Match box." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="/cebuplane.jpg" />
+  <meta property="og:image:alt" content="Si Boy and Si Girl — Love Team Matching Challenge" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Si Boy and Si Girl" />
+  <meta name="twitter:description" content="Love Team Matching Challenge — Drag or tap Si Boy and Si Girl into the Love Match box." />
+  <meta name="twitter:image" content="/cebuplane.jpg" />
   <link rel="icon" href="ceblogo.png" type="image/x-icon">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -440,8 +446,10 @@
     #proofImg {
       display: none;
       margin: 0 auto;
-      max-width: 280px;
+      max-width: 300px;
       width: 100%;
+      height: auto;
+      object-fit: contain;
       border-radius: 14px;
       border: 3px solid #10b981;
       box-shadow: 0 12px 26px rgba(6, 95, 70, 0.16);
@@ -622,7 +630,7 @@
           Si Boy (13)
         </button>
         <button type="button" class="tab-btn" id="tabGirls" data-tab="girls" role="tab" aria-selected="false">
-          Si Girl (16)
+          Si Girl (18)
         </button>
       </div>
 
@@ -652,7 +660,7 @@
         <section class="roster-panel girls-panel mobile-hidden" id="girlsPanel" aria-label="Si Girl candidates">
           <div class="roster-header">
             <h2>Si Girl</h2>
-            <span class="roster-meta">16 candidates</span>
+            <span class="roster-meta">18 candidates</span>
           </div>
           <div class="roster-grid" id="girls">
             <button id="girl100" class="name-chip buttonGirls" type="button" draggable="true">Lorena C.</button>
@@ -671,8 +679,8 @@
             <button id="girl113" class="name-chip buttonGirls" type="button" draggable="true">Mary S.</button>
             <button id="girl114" class="name-chip buttonGirls" type="button" draggable="true">Jenny F.</button>
             <button id="girl115" class="name-chip buttonGirls" type="button" draggable="true">Veronica T.</button>
-             <button id="girl116" class="name-chip buttonGirls" type="button" draggable="true">Ariane E.</button>
-             <button id="girl116" class="name-chip buttonGirls" type="button" draggable="true">Marvin A.</button>
+            <button id="girl116" class="name-chip buttonGirls" type="button" draggable="true">Ariane E.</button>
+            <button id="girl117" class="name-chip buttonGirls" type="button" draggable="true">Marvin A.</button>
           </div>
         </section>
       </div>
@@ -704,7 +712,7 @@
 
         <div class="proof-wrap" id="proofWrap" hidden>
           <p id="proofText" class="proof-text"></p>
-          <img id="proofImg" src="yudie.jpg" alt="Solid proof of the matched couple" onerror="this.style.display='none'">
+          <img id="proofImg" alt="Solid proof of the matched couple" onerror="this.style.display='none'">
         </div>
       </section>
 
@@ -742,7 +750,7 @@
     let guesses = 0;
     let solved = false;
     let proofTimer = null;
-    let suppressNextClick = false; 
+    let suppressNextClick = false;
 
     const clues = [
       "Clue 1: Si boy Taas ah, si girl taas man ah.",
@@ -861,6 +869,8 @@
         proofTimer = setTimeout(() => {
           proofWrap.hidden = false;
           proofText.textContent = "Ari Proof Oh 👇";
+          // Load proof image only after a correct guess so link-share crawlers never spoil it
+          proofImg.src = atob("eXVkaWUucG5n");
           proofImg.style.display = "block";
         }, 1000);
         return;
@@ -1065,8 +1075,9 @@
       statusEl.className = "status-text";
       clueEl.textContent = "";
       clueEl.hidden = true;
-      proofWrap.hidden = false;
+      proofWrap.hidden = true;
       proofImg.style.display = "none";
+      proofImg.removeAttribute("src");
       proofText.textContent = "";
       resetWrap.hidden = true;
       switchMobileTab("boys");
