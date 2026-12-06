@@ -340,11 +340,26 @@
       color: var(--ink);
     }
 
+    .stage-stats {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .attempt-meta {
       margin: 0;
       font-size: 0.88rem;
       font-weight: 700;
       color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .matched-meta {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ok-ink);
       font-variant-numeric: tabular-nums;
     }
 
@@ -453,6 +468,58 @@
       border-radius: 14px;
       border: 3px solid #10b981;
       box-shadow: 0 12px 26px rgba(6, 95, 70, 0.16);
+    }
+
+    .next-couple-btn {
+      margin-top: 12px;
+      min-height: 44px;
+      padding: 9px 20px;
+      border: 1.5px solid #10b981;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--ok-ink);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .next-couple-btn:hover {
+      background: #ecfdf5;
+      transform: translateY(-1px);
+    }
+
+    .matched-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .matched-pill {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid #a7f3d0;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: var(--ok-ink);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .matched-pill:hover {
+      background: #d1fae5;
+      transform: translateY(-1px);
+    }
+
+    .matched-pill.is-active {
+      border-color: #059669;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
     }
 
     .footer-actions {
@@ -688,7 +755,10 @@
       <section class="confirmation" id="matchStage" aria-label="Love match drop zone">
         <div class="stage-top">
           <p class="stage-prompt">Butang di Si Boy kag Si Girl (Drag o Tap)</p>
-          <p class="attempt-meta">Guesses: <span id="attemptCount">0 / 10</span></p>
+          <div class="stage-stats">
+            <p class="matched-meta" id="matchedMeta">Matched: <span id="matchedCount">0 / 2</span></p>
+            <p class="attempt-meta">Fails: <span id="attemptCount">0 / 10</span></p>
+          </div>
         </div>
 
         <div class="slots-pair">
@@ -713,14 +783,19 @@
         <div class="proof-wrap" id="proofWrap" hidden>
           <p id="proofText" class="proof-text"></p>
           <img id="proofImg" alt="Solid proof of the matched couple" onerror="this.style.display='none'">
+          <div>
+            <button id="nextCoupleBtn" class="next-couple-btn" type="button" hidden>Guess Next Couple</button>
+          </div>
         </div>
+
+        <div id="matchedList" class="matched-list" hidden aria-label="Unlocked couples"></div>
       </section>
 
       <div class="footer-actions" id="resetWrap" hidden>
         <button id="reset" type="button">Reset</button>
       </div>
 
-      <audio id="cheerSound" src="ikawlang.mp3"></audio>
+      <audio id="cheerSound" preload="none"></audio>
     </main>
   </div>
 
@@ -736,12 +811,15 @@
     const dropZone = document.getElementById("matchStage");
     const statusEl = document.getElementById("status");
     const attemptBadge = document.getElementById("attemptCount");
+    const matchedBadge = document.getElementById("matchedCount");
+    const matchedListEl = document.getElementById("matchedList");
     const clueEl = document.getElementById("clue");
     const resetWrap = document.getElementById("resetWrap");
     const resetBtn = document.getElementById("reset");
     const proofWrap = document.getElementById("proofWrap");
     const proofImg = document.getElementById("proofImg");
     const proofText = document.getElementById("proofText");
+    const nextCoupleBtn = document.getElementById("nextCoupleBtn");
     const cheerSound = document.getElementById("cheerSound");
 
     const maxGuesses = 10;
@@ -749,17 +827,66 @@
     let selectedGirl = null;
     let guesses = 0;
     let solved = false;
+    let showingMatch = false;
     let proofTimer = null;
     let suppressNextClick = false;
+    let activeReplayKey = null;
+    const foundCouples = new Set();
 
-    const clues = [
-      "Clue 1: Si boy Taas ah, si girl taas man ah.",
-      "Clue 2: Si boy halin sa iban station, si girl kaagi di OJT.",
-      "Clue 3: Si boy basi ga DS, si girl CSA.",
-      "Final Clue: Name ni boy starts with letter (G), si girl ya (V)."
+    /*
+      =======================================================================
+      ADD OR EDIT MULTIPLE COUPLES HERE
+      Each object in `couples` supports its own photo, audio, message & clues:
+        - boyId:   "boy1".."boy13"
+        - girlId:  "girl100".."girl117"
+        - photo:   image filename (array .join(".") avoids link-preview spoilers)
+        - audio:   mp3/wav audio filename for that couple
+        - message: text shown when matched
+        - clues:   optional array of 4 clues specific to that couple
+
+      Quick ID Guide:
+        Boys : boy1=Kyle A., boy2=Peter S., boy3=Arvin P., boy4=Stephen P.,
+               boy5=Philip V., boy6=Angelo L., boy7=Maru M., boy8=Rymar G.,
+               boy9=Terence F., boy10=Allan C., boy11=Japeth F.,
+               boy12=Gabriel B., boy13=Kein A.
+        Girls: girl100=Lorena C., girl101=Samnoel D., girl102=Diana D.,
+               girl103=Princess B., girl104=Elren P., girl105=Iveth E.,
+               girl106=Kim S., girl107=Shane I., girl108=Ayessa L.,
+               girl109=Louise C., girl110=Reca L., girl111=Aleah B.,
+               girl112=Chona S., girl113=Mary S., girl114=Jenny F.,
+               girl115=Veronica T., girl116=Ariane E., girl117=Marvin A.
+      =======================================================================
+    */
+    const couples = [
+      {
+        boyId: "boy3",        // Arvin P.
+        girlId: "girl106",    // Kim S.
+        photo: ["solidproof", "jpg"].join("."),
+        audio: "careless.mp3",
+        message: "Sakto! Congratulations, isa ka nga certified tsismoso/tsismosa!"
+      },
+      {
+        boyId: "boy12",       // Gabriel B.
+        girlId: "girl115",    // Veronica T.
+        photo: ["yudie", "jpg"].join("."),
+        audio: "ikawlang.mp3",
+        message: "Sakto! Congratulations, isa ka nga certified tsismoso/tsismosa!"
+      }
+  
     ];
 
+
+
     const allNameButtons = document.querySelectorAll(".name-chip");
+
+    function getCoupleKey(couple) {
+      return `${couple.boyId}|${couple.girlId}`;
+    }
+
+    function getButtonLabel(id) {
+      const btn = document.getElementById(id);
+      return btn ? btn.textContent.trim() : id;
+    }
 
     function switchMobileTab(tab) {
       if (tab === "boys") {
@@ -787,8 +914,53 @@
       slot.classList.remove("filled");
     }
 
-    function updateAttemptsDisplay() {
+    function updateCounters() {
       attemptBadge.textContent = `${guesses} / ${maxGuesses}`;
+      matchedBadge.textContent = `${foundCouples.size} / ${couples.length}`;
+    }
+
+    function playCoupleAudio(audioFile) {
+      if (!audioFile) return;
+      try {
+        cheerSound.pause();
+        cheerSound.src = audioFile;
+        cheerSound.load();
+        cheerSound.currentTime = 0;
+        const p = cheerSound.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (_) {}
+    }
+
+    function stopCoupleAudio() {
+      try {
+        cheerSound.pause();
+        cheerSound.currentTime = 0;
+      } catch (_) {}
+    }
+
+    function renderMatchedList() {
+      if (foundCouples.size === 0) {
+        matchedListEl.innerHTML = "";
+        matchedListEl.hidden = true;
+        return;
+      }
+
+      matchedListEl.hidden = false;
+      matchedListEl.innerHTML = "";
+
+      couples.forEach(couple => {
+        const key = getCoupleKey(couple);
+        if (!foundCouples.has(key)) return;
+
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "matched-pill";
+        if (activeReplayKey === key) pill.classList.add("is-active");
+        pill.textContent = `✓ ${getButtonLabel(couple.boyId)} ♥ ${getButtonLabel(couple.girlId)}`;
+        pill.title = "Tap to replay this couple's photo & audio";
+        pill.addEventListener("click", () => showMatchedCouple(couple, true));
+        matchedListEl.appendChild(pill);
+      });
     }
 
     function returnButtonHome(id) {
@@ -802,6 +974,98 @@
       }
     }
 
+    function clearPreviousMatchStage() {
+      if (!showingMatch) return;
+      clearTimeout(proofTimer);
+      showingMatch = false;
+      activeReplayKey = null;
+      if (selectedBoy) {
+        returnButtonHome(selectedBoy);
+        selectedBoy = null;
+        setSlotPlaceholder(boySlot, "Si Boy");
+      }
+      if (selectedGirl) {
+        returnButtonHome(selectedGirl);
+        selectedGirl = null;
+        setSlotPlaceholder(girlSlot, "Si Girl");
+      }
+      dropZone.classList.remove("is-match");
+      proofWrap.hidden = true;
+      nextCoupleBtn.hidden = true;
+      proofImg.style.display = "none";
+      proofImg.removeAttribute("src");
+      proofText.textContent = "";
+      statusEl.textContent = "";
+      stopCoupleAudio();
+      renderMatchedList();
+    }
+
+    function getActiveClues() {
+      const nextUnfound = couples.find(
+        c => !foundCouples.has(getCoupleKey(c)) && Array.isArray(c.clues) && c.clues.length > 0
+      );
+      if (nextUnfound) return nextUnfound.clues;
+      const anyCoupleClues = couples.find(c => Array.isArray(c.clues) && c.clues.length > 0);
+      return anyCoupleClues ? anyCoupleClues.clues : defaultClues;
+    }
+
+    function showMatchedCouple(couple, isReplay) {
+      const pairKey = getCoupleKey(couple);
+      activeReplayKey = pairKey;
+
+      const allFound = foundCouples.size >= couples.length;
+      solved = allFound;
+      showingMatch = !allFound;
+
+      if (isReplay) {
+        if (selectedBoy && selectedBoy !== couple.boyId) returnButtonHome(selectedBoy);
+        if (selectedGirl && selectedGirl !== couple.girlId) returnButtonHome(selectedGirl);
+        const boyBtn = document.getElementById(couple.boyId);
+        const girlBtn = document.getElementById(couple.girlId);
+        if (boyBtn) {
+          selectedBoy = couple.boyId;
+          boySlot.innerHTML = "";
+          boySlot.appendChild(boyBtn);
+          boySlot.classList.add("filled");
+          boyBtn.classList.add("in-slot");
+        }
+        if (girlBtn) {
+          selectedGirl = couple.girlId;
+          girlSlot.innerHTML = "";
+          girlSlot.appendChild(girlBtn);
+          girlSlot.classList.add("filled");
+          girlBtn.classList.add("in-slot");
+        }
+      }
+
+      dropZone.classList.remove("is-wrong");
+      dropZone.classList.add("is-match");
+      clueEl.hidden = true;
+
+      if (couples.length === 1) {
+        statusEl.textContent = couple.message;
+      } else if (allFound) {
+        statusEl.textContent = `${couple.message} (${foundCouples.size}/${couples.length} couples matched!)`;
+      } else {
+        statusEl.textContent = `${couple.message} (${foundCouples.size}/${couples.length} matched — pick another couple!)`;
+      }
+      statusEl.className = "status-text ok";
+      resetWrap.hidden = true;
+
+      playCoupleAudio(couple.audio);
+      renderMatchedList();
+
+      clearTimeout(proofTimer);
+      const revealDelay = isReplay ? 0 : 1000;
+      proofTimer = setTimeout(() => {
+        proofWrap.hidden = false;
+        proofText.textContent = `${getButtonLabel(couple.boyId)} ♥ ${getButtonLabel(couple.girlId)} — Ari Proof Oh 👇`;
+        proofImg.style.display = "block";
+        proofImg.src = couple.photo;
+        nextCoupleBtn.hidden = allFound;
+      }, revealDelay);
+    }
+
     function placeInSlot(id) {
       if (solved) return;
       if (guesses >= maxGuesses) {
@@ -809,6 +1073,10 @@
         statusEl.className = "status-text err";
         resetWrap.hidden = false;
         return;
+      }
+
+      if (showingMatch) {
+        clearPreviousMatchStage();
       }
 
       const btn = document.getElementById(id);
@@ -848,33 +1116,23 @@
     }
 
     function evaluatePair() {
-      guesses++;
-      updateAttemptsDisplay();
+      const matchedCouple = couples.find(
+        c => c.boyId === selectedBoy && c.girlId === selectedGirl
+      );
 
-      if (selectedBoy === "boy12" && selectedGirl === "girl115") {
-        solved = true;
-        dropZone.classList.remove("is-wrong");
-        dropZone.classList.add("is-match");
-        statusEl.textContent = "Sakto! Congratulations, isa ka nga certified tsismoso/tsismosa!";
-        statusEl.className = "status-text ok";
-        resetWrap.hidden = true;
-
-        try {
-          cheerSound.currentTime = 0;
-          const p = cheerSound.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } catch (_) {}
-
-        clearTimeout(proofTimer);
-        proofTimer = setTimeout(() => {
-          proofWrap.hidden = false;
-          proofText.textContent = "Ari Proof Oh 👇";
-          // Load proof image only after a correct guess so link-share crawlers never spoil it
-          proofImg.src = ["yudie", "jpg"].join(".");
-          proofImg.style.display = "block";
-        }, 1000);
+      if (matchedCouple) {
+        const pairKey = getCoupleKey(matchedCouple);
+        const alreadyFound = foundCouples.has(pairKey);
+        if (!alreadyFound) {
+          foundCouples.add(pairKey);
+          updateCounters();
+        }
+        showMatchedCouple(matchedCouple, alreadyFound);
         return;
       }
+
+      guesses++;
+      updateCounters();
 
       dropZone.classList.remove("is-wrong");
       void dropZone.offsetWidth;
@@ -888,8 +1146,9 @@
       }
       statusEl.className = "status-text err";
 
-      if (guesses % 2 === 0 && guesses / 2 <= clues.length) {
-        clueEl.textContent = clues[(guesses / 2) - 1];
+      const activeClues = getActiveClues();
+      if (guesses % 2 === 0 && guesses / 2 <= activeClues.length) {
+        clueEl.textContent = activeClues[(guesses / 2) - 1];
         clueEl.hidden = false;
       }
 
@@ -913,6 +1172,13 @@
         }
       }, 850);
     }
+
+    nextCoupleBtn.addEventListener("click", () => {
+      clearPreviousMatchStage();
+      if (window.innerWidth <= 768) {
+        switchMobileTab("boys");
+      }
+    });
 
     function isPointInDropArea(clientX, clientY) {
       const zones = [dropZone, boySlot, girlSlot];
@@ -1021,7 +1287,12 @@
       // Click / Tap support
       btn.addEventListener("click", () => {
         if (suppressNextClick) return;
-        if (btn.classList.contains("in-slot") && !solved) {
+        if (btn.classList.contains("in-slot")) {
+          if (solved) return;
+          if (showingMatch) {
+            clearPreviousMatchStage();
+            return;
+          }
           if (btn.id === selectedBoy) {
             returnButtonHome(btn.id);
             selectedBoy = null;
@@ -1066,7 +1337,11 @@
       selectedGirl = null;
       guesses = 0;
       solved = false;
-      updateAttemptsDisplay();
+      showingMatch = false;
+      activeReplayKey = null;
+      foundCouples.clear();
+      updateCounters();
+      renderMatchedList();
 
       setSlotPlaceholder(boySlot, "Si Boy");
       setSlotPlaceholder(girlSlot, "Si Girl");
@@ -1076,19 +1351,17 @@
       clueEl.textContent = "";
       clueEl.hidden = true;
       proofWrap.hidden = true;
+      nextCoupleBtn.hidden = true;
       proofImg.style.display = "none";
       proofImg.removeAttribute("src");
       proofText.textContent = "";
       resetWrap.hidden = true;
       switchMobileTab("boys");
-
-      try {
-        cheerSound.pause();
-        cheerSound.currentTime = 0;
-      } catch (_) {}
+      stopCoupleAudio();
     });
 
-    updateAttemptsDisplay();
+    updateCounters();
+    renderMatchedList();
   </script>
 </body>
 </html>
